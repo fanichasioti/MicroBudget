@@ -25,9 +25,22 @@ export default function MonthSwitcher({ month, onChange, expenses, income }) {
     : null;
   const isCurrentMonth = month === monthKey(new Date());
   const monthLabel = new Intl.DateTimeFormat("el-GR", { month: "long", year: "numeric" }).format(selectedDate);
+  const comparisonMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - (5 - index), 1);
+    const key = monthKey(date);
+    const expenseTotal = expenses
+      .filter((entry) => entry.date.startsWith(key))
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    return {
+      key,
+      label: new Intl.DateTimeFormat("el-GR", { month: "short" }).format(date),
+      total: expenseTotal,
+    };
+  });
+  const maxMonthTotal = Math.max(...comparisonMonths.map((item) => item.total), 1);
 
   return (
-    <section className="month-overview">
+    <section className="month-overview" aria-label="Σύγκριση μηνών">
       <div className="month-switcher" aria-label="Επιλογή μήνα">
         <button type="button" onClick={() => onChange(previousMonth)} aria-label="Προηγούμενος μήνας">‹</button>
         <strong>{monthLabel}</strong>
@@ -47,6 +60,17 @@ export default function MonthSwitcher({ month, onChange, expenses, income }) {
         {currentIncomeTotal > 0 && (
           <span className="month-current-income"> · Έσοδα: {new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(currentIncomeTotal)}</span>
         )}
+      </div>
+      <div className="month-bar-chart" role="img" aria-label="Σύγκριση εξόδων των τελευταίων έξι μηνών">
+        {comparisonMonths.map((item) => (
+          <div className={`month-bar-column ${item.key === month ? "active" : ""}`} key={item.key}>
+            <strong>{new Intl.NumberFormat("el-GR", { maximumFractionDigits: 0 }).format(item.total)}€</strong>
+            <div className="month-bar-track">
+              <span style={{ height: `${Math.max(item.total > 0 ? (item.total / maxMonthTotal) * 100 : 4, 4)}%` }} />
+            </div>
+            <small>{item.label}</small>
+          </div>
+        ))}
       </div>
     </section>
   );

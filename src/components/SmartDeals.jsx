@@ -19,6 +19,7 @@ export default function SmartDeals({
   onToggleApp,
   onNotify,
   onUseDeal,
+  usedDeals = [],
 }) {
   const [activeFilter, setActiveFilter] = useState("Όλα");
   const topCategories = useMemo(() => {
@@ -61,7 +62,7 @@ export default function SmartDeals({
       <div className="page-intro">
         <span className="eyebrow">Προνόμια για φοιτητές</span>
         <h1>Smart Deals</h1>
-        <p>Σύνδεσε τις αγαπημένες σου εφαρμογές για να φέρεις τις σχετικές προτάσεις πιο ψηλά.</p>
+        <p>Επίλεξε εφαρμογές ενδιαφέροντος για να εμφανίζονται οι σχετικές προτάσεις πιο ψηλά — δεν γίνεται σύνδεση ή είσοδος σε λογαριασμό.</p>
       </div>
 
       <section className="total-saved-card card" aria-label="Συνολική εξοικονόμηση">
@@ -79,9 +80,9 @@ export default function SmartDeals({
         <div className="connected-heading">
           <div>
             <span className="eyebrow">Προσωποποίηση</span>
-            <h2 id="connected-title">Συνδεδεμένες Εφαρμογές</h2>
+            <h2 id="connected-title">Εφαρμογές ενδιαφέροντος</h2>
           </div>
-          <span className="connected-count">{linkedApps.length} συνδεδεμένες</span>
+          <span className="connected-count">{linkedApps.length} επιλεγμένες</span>
         </div>
         <div className="connected-apps">
           {connectedApps.map((app) => {
@@ -96,7 +97,7 @@ export default function SmartDeals({
               >
                 <BrandIcon brand={app.id} />
                 <span className="app-name">{app.name}</span>
-                <span className="app-status">{isConnected ? "Συνδεδεμένο" : "Σύνδεση"}</span>
+                <span className="app-status">{isConnected ? "Επιλεγμένο" : "Επιλογή ενδιαφέροντος"}</span>
               </button>
             );
           })}
@@ -144,6 +145,7 @@ export default function SmartDeals({
                   <span className="deal-brand"><BrandIcon brand={deal.brand} />{deal.brand}</span>
                   <span className="deal-badge">{deal.badge}</span>
                 </div>
+                <span className="indicative-badge">Ενδεικτική προσφορά</span>
                 {deal.recommended && (
                   <span className="recommended-badge">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.3L20 10l-4.3 3.6.4 5.8-4.1-3.1-5.3 2 1.8-5.5L4 9l5.8-.2z" /></svg>
@@ -170,10 +172,10 @@ export default function SmartDeals({
                   <button
                     className="button button-saved"
                     type="button"
-                    disabled={isExpired}
+                    disabled={isExpired || usedDeals.includes(deal.id)}
                     onClick={() => onUseDeal(deal)}
                   >
-                    <span aria-hidden="true">✓</span> Το χρησιμοποίησα · +{new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(deal.savingsAmount)}
+                    <span aria-hidden="true">✓</span> {usedDeals.includes(deal.id) ? "Έχει καταγραφεί" : `Το χρησιμοποίησα · +${new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(deal.savingsAmount)}`}
                   </button>
                   <a
                     className={`button button-primary deal-link ${isExpired ? "disabled-link" : ""}`}

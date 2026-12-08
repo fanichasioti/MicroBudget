@@ -9,6 +9,7 @@ import MonthSwitcher from "./MonthSwitcher.jsx";
 import SavingsGoals from "./SavingsGoals.jsx";
 import SavingsSimulator from "./SavingsSimulator.jsx";
 import SplitBillModal from "./SplitBillModal.jsx";
+import { formatCurrency } from "../utils/currency.js";
 
 export default function Dashboard({
   expenses,
@@ -29,6 +30,9 @@ export default function Dashboard({
   onDeleteIncome,
   simulatorSettings,
   onSimulatorChange,
+  sharedExpenses,
+  onSaveSplit,
+  onToggleSharedSettled,
 }) {
   const [formState, setFormState] = useState(null);
   const [splitBillOpen, setSplitBillOpen] = useState(false);
@@ -122,7 +126,7 @@ export default function Dashboard({
           </button>
         )}
       </section>
-      <BudgetCard budget={budget} spent={spent} month={month} onSave={onSaveBudget} onError={onError} />
+      <BudgetCard budget={budget} spent={spent} month={month} onSave={onSaveBudget} onError={onError} onAddExpense={() => setFormState({ expense: null })} />
       <CategoryDonut
         entries={categoryTotals}
         onSelectCategory={(category) => setCategoryFilter(category ?? "all")}
@@ -173,6 +177,29 @@ export default function Dashboard({
             Εξαγωγή CSV
           </button>
         </div>
+        {sharedExpenses.length > 0 && (
+          <section className="shared-expenses card" aria-labelledby="shared-expenses-title">
+            <div className="shared-heading">
+              <div>
+                <span className="eyebrow">Μοιρασμένα</span>
+                <h3 id="shared-expenses-title">Ποσά που περιμένω / οφείλω</h3>
+              </div>
+            </div>
+            <div className="shared-list">
+              {sharedExpenses.map((entry) => (
+                <article className={`shared-item ${entry.settled ? "settled" : ""}`} key={entry.id}>
+                  <span>
+                    <strong>{entry.description}</strong>
+                    <small>{entry.payerName} πλήρωσε · {entry.debtorName} οφείλει {formatCurrency(entry.owedAmount)}</small>
+                  </span>
+                  <button type="button" className="button button-secondary" onClick={() => onToggleSharedSettled(entry)}>
+                    {entry.settled ? "Εκκρεμές" : "Εξοφλήθηκε"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
         {formState ? (
           <div className="form-card card">
             <div className="form-card-heading">
@@ -223,6 +250,7 @@ export default function Dashboard({
             onSaveExpense(expense);
             setSplitBillOpen(false);
           }}
+          onSaveSplit={onSaveSplit}
           onError={onError}
         />
       )}

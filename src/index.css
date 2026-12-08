@@ -13,8 +13,8 @@
   --ink: #1d2b3d;
   --muted: #73839d;
   --line: #e9edf5;
-  --primary: #697bf0;
-  --primary-dark: #5869db;
+  --primary: #168f86;
+  --primary-dark: #11766f;
   --card: #ffffff;
   --chart-track: #edf0f7;
 }
@@ -26,9 +26,50 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 2% 0%, rgba(196, 184, 255, .26), transparent 38rem),
-    linear-gradient(180deg, #f8f5ff 0%, #effaf7 100%);
+    radial-gradient(ellipse at 3% 4%, rgba(82, 182, 154, .24), transparent 36rem),
+    radial-gradient(ellipse at 94% 8%, rgba(240, 163, 94, .20), transparent 30rem),
+    radial-gradient(ellipse at 78% 72%, rgba(105, 123, 240, .10), transparent 32rem),
+    linear-gradient(180deg, #f8fcfa 0%, #f4f7ff 100%);
 }
+
+.bottom-nav {
+  position: relative;
+  z-index: 5;
+  bottom: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 22px;
+  border-radius: 18px;
+}
+
+.quick-expense-near-balance,
+.mobile-quick-expense { display: none; }
+
+.indicative-badge {
+  margin-top: 10px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #fff5da;
+  color: #916a1c;
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.shared-expenses { margin: 14px 0; padding: 16px; }
+.shared-heading h3 { margin: 4px 0 10px; font-size: 16px; }
+.shared-list { display: grid; gap: 8px; }
+.shared-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 12px; background: #fff8e9; }
+.shared-item span { display: grid; gap: 3px; }
+.shared-item small { color: var(--muted); }
+.shared-item.settled { opacity: .58; background: #eef8f4; }
+
+.month-bar-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 118px; margin-top: 12px; padding: 10px 12px 6px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.72); }
+.month-bar-column { display: grid; grid-template-rows: 18px 1fr 20px; justify-items: center; min-width: 0; color: var(--muted); }
+.month-bar-column strong { font-size: 9px; color: var(--ink); }
+.month-bar-column small { margin-top: 4px; }
+.month-bar-track { width: min(34px, 70%); height: 62px; align-self: end; display: flex; align-items: flex-end; overflow: hidden; border-radius: 8px 8px 3px 3px; background: #edf0f7; }
+.month-bar-track span { display: block; width: 100%; border-radius: inherit; background: linear-gradient(180deg, #52b69a, #697bf0); }
+.month-bar-column.active .month-bar-track span { background: linear-gradient(180deg, #f0a35e, #d97686); }
 
 button, input, select { font: inherit; }
 button { cursor: pointer; }
@@ -277,16 +318,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .bottom-nav {
   position: sticky;
   z-index: 5;
-  bottom: 12px;
+  top: 12px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  width: min(100%, 430px);
+  width: min(100%, 620px);
   margin: 0 auto;
   padding: 8px;
-  border: 1px solid rgba(226, 231, 242, .9);
+  border: 1px solid rgba(210, 221, 234, .95);
   border-radius: 20px;
-  background: rgba(255, 255, 255, .94);
+  background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(248,252,250,.94));
   box-shadow: 0 12px 26px rgba(43, 53, 87, .1);
   backdrop-filter: blur(12px);
 }
@@ -704,7 +745,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 560px) {
   .app-shell { width: min(100% - 24px, 1060px); padding-top: 18px; }
-  .topbar { margin-bottom: 28px; }
+  .topbar { margin-bottom: 14px; }
+  .bottom-nav { position: sticky; top: 8px; margin: 0 0 18px; backdrop-filter: blur(12px); }
+  .mobile-quick-expense { display: inline-flex; margin-top: 14px; width: 100%; }
   .brand { font-size: 17px; }
   .profile-name { display: none; }
   .nav-button { gap: 4px; font-size: 10px; }

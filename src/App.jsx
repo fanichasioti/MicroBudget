@@ -46,6 +46,8 @@ export default function App() {
   const [totalSaved, setTotalSaved, totalSavedError] = useLocalStorage("microbudget.dealSavings", 0);
   const [incomes, setIncomes, incomesError] = useLocalStorage("microbudget.incomes", []);
   const [selectedMonth, setSelectedMonth, selectedMonthError] = useLocalStorage("microbudget.selectedMonth", currentMonthKey());
+  const [usedDeals, setUsedDeals, usedDealsError] = useLocalStorage("microbudget.usedDeals", []);
+  const [sharedExpenses, setSharedExpenses, sharedExpensesError] = useLocalStorage("microbudget.sharedExpenses", []);
   const [simulatorSettings, setSimulatorSettings, simulatorError] = useLocalStorage(
     "microbudget.savingsSimulator",
     { deliveries: 1, coffees: 2 },
@@ -57,15 +59,20 @@ export default function App() {
     "Notification" in window ? Notification.permission : "unsupported"
   ));
   const notifiedRef = useRef(new Set());
+  const usedDealsRef = useRef(new Set(Array.isArray(usedDeals) ? usedDeals : []));
+
+  useEffect(() => {
+    usedDealsRef.current = new Set(Array.isArray(usedDeals) ? usedDeals : []);
+  }, [usedDeals]);
 
   function notify(message, type = "success") {
     setToast({ message, type });
   }
 
   useEffect(() => {
-    const storageError = expensesError || budgetError || profileError || billsError || notificationsError || linkedAppsError || goalsError || themeError || totalSavedError || incomesError || selectedMonthError || simulatorError;
+    const storageError = expensesError || budgetError || profileError || billsError || notificationsError || linkedAppsError || goalsError || themeError || totalSavedError || incomesError || selectedMonthError || simulatorError || usedDealsError || sharedExpensesError;
     if (storageError) notify(storageError, "error");
-  }, [expensesError, budgetError, profileError, billsError, notificationsError, linkedAppsError, goalsError, themeError, totalSavedError, incomesError, selectedMonthError, simulatorError]);
+  }, [expensesError, budgetError, profileError, billsError, notificationsError, linkedAppsError, goalsError, themeError, totalSavedError, incomesError, selectedMonthError, simulatorError, usedDealsError, sharedExpensesError]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
@@ -195,7 +202,16 @@ export default function App() {
   }
 
   function recordDealSavings(deal) {
-    setTotalSaved((current) => Number(current || 0) + deal.savingsAmount);
+    if (usedDealsRef.current.has(deal.id)) {
+      notify("Αυτή η προσφορά έχει ήδη καταγραφεί ως χρησιμοποιημένη.");
+      return;
+    }
+    usedDealsRef.current.add(deal.id);
+    setUsedDeals((current) => {
+      const ids = Array.isArray(current) ? current : [];
+      return ids.includes(deal.id) ? ids : [...ids, deal.id];
+    });
+    setTotalSaved((current) => Number(current || 0) + Number(deal.savingsAmount || 0));
     notify(`Μπράβο! Προστέθηκαν ${deal.savingsAmount.toFixed(2)} € στην εξοικονόμησή σου.`);
   }
 
@@ -353,6 +369,85 @@ export default function App() {
     notify(profile ? "Το προφίλ ενημερώθηκε." : "Καλώς ήρθες στο MicroBudget!");
   }
 
+  function exportData() {
+    const backup = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      budget,
+      profile,
+      expenses,
+      incomes,
+      bills,
+      goals,
+      notifications,
+      linkedApps,
+      theme,
+      totalSaved,
+      selectedMonth,
+      simulatorSettings,
+      usedDeals,
+      sharedExpenses,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `microbudget-backup-${localDateKey(new Date())}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    notify("Το πλήρες αντίγραφο δεδομένων δημιουργήθηκε.");
+  }
+
+  function importData(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const backup = JSON.parse(String(reader.result));
+        if (!backup || typeof backup !== "object" || !Array.isArray(backup.expenses)) {
+          throw new Error("Μη έγκυρο αντίγραφο");
+        }
+        if (backup.version !== undefined && !Number.isInteger(backup.version)) {
+          throw new Error("Μη υποστηριζόμενη έκδοση αντιγράφου");
+        }
+        setExpenses(backup.expenses);
+        setIncomes(Array.isArray(backup.incomes) ? backup.incomes : []);
+        setBills(Array.isArray(backup.bills) ? backup.bills : []);
+        setGoals(Array.isArray(backup.goals) ? backup.goals : []);
+        setNotifications(Array.isArray(backup.notifications) ? backup.notifications : []);
+        setLinkedApps(Array.isArray(backup.linkedApps) ? backup.linkedApps : []);
+        setSharedExpenses(Array.isArray(backup.sharedExpenses) ? backup.sharedExpenses : []);
+        const importedUsedDeals = Array.isArray(backup.usedDeals)
+          ? [...new Set(backup.usedDeals)]
+          : [];
+        usedDealsRef.current = new Set(importedUsedDeals);
+        setUsedDeals(importedUsedDeals);
+        if (backup.profile && typeof backup.profile === "object") setProfile(backup.profile);
+        if (Number.isFinite(Number(backup.budget))) setBudget(Number(backup.budget));
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(backup.selectedMonth)) setSelectedMonth(backup.selectedMonth);
+        if (Number.isFinite(Number(backup.totalSaved))) setTotalSaved(Number(backup.totalSaved));
+        if (backup.theme === "dark" || backup.theme === "light") setTheme(backup.theme);
+        if (backup.simulatorSettings) setSimulatorSettings(backup.simulatorSettings);
+        notify("Τα δεδομένα εισήχθησαν επιτυχώς.");
+      } catch {
+        notify("Το αρχείο δεν είναι έγκυρο αντίγραφο MicroBudget.", "error");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function saveSharedExpense(entry) {
+    setSharedExpenses((current) => [{ ...entry, id: crypto.randomUUID(), settled: false }, ...(Array.isArray(current) ? current : [])]);
+  }
+
+  function toggleSharedSettled(entry) {
+    setSharedExpenses((current) => (Array.isArray(current)
+      ? current.map((item) => item.id === entry.id ? { ...item, settled: !item.settled } : item)
+      : []));
+    notify(entry.settled ? "Το ποσό επαναφέρθηκε ως εκκρεμές." : "Το ποσό σημειώθηκε ως εξοφλημένο.");
+  }
+
   const firstRun = !profile?.name;
   const safeExpenses = Array.isArray(expenses) ? expenses : [];
   const safeBills = Array.isArray(bills) ? bills : [];
@@ -387,6 +482,8 @@ export default function App() {
         theme={theme === "dark" ? "dark" : "light"}
         onToggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")}
         onLoadDemo={loadDemoData}
+        onExportData={exportData}
+        onImportData={importData}
       >
         {activePage === "dashboard" ? (
           <>
@@ -414,6 +511,9 @@ export default function App() {
               onDeleteIncome={deleteIncome}
               simulatorSettings={safeSimulatorSettings}
               onSimulatorChange={setSimulatorSettings}
+              sharedExpenses={Array.isArray(sharedExpenses) ? sharedExpenses : []}
+              onSaveSplit={saveSharedExpense}
+              onToggleSharedSettled={toggleSharedSettled}
             />
           </>
         ) : activePage === "bills" ? (
@@ -433,6 +533,7 @@ export default function App() {
             linkedApps={safeLinkedApps}
             expenses={safeExpenses}
             totalSaved={Number.isFinite(Number(totalSaved)) ? Number(totalSaved) : 0}
+            usedDeals={Array.isArray(usedDeals) ? usedDeals : []}
             onUseDeal={recordDealSavings}
             onToggleApp={(appId) => {
               const isLinked = safeLinkedApps.includes(appId);
@@ -442,7 +543,7 @@ export default function App() {
                   ? currentApps.filter((item) => item !== appId)
                   : [...currentApps, appId];
               });
-              notify(isLinked ? "Η εφαρμογή αποσυνδέθηκε." : "Η εφαρμογή συνδέθηκε.");
+              notify(isLinked ? "Η εφαρμογή αφαιρέθηκε από τις επιλογές σου." : "Η εφαρμογή προστέθηκε στις επιλογές σου.");
             }}
             onNotify={notify}
           />

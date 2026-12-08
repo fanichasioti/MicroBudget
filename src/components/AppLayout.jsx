@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import BottomNav from "./BottomNav.jsx";
 import Toast from "./Toast.jsx";
 
@@ -16,9 +16,12 @@ export default function AppLayout({
   theme,
   onToggleTheme,
   onLoadDemo,
+  onExportData,
+  onImportData,
 }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const importInputRef = useRef(null);
   const initials = profile.name.trim().slice(0, 1).toLocaleUpperCase("el-GR") || "Μ";
 
   function toggleNotifications() {
@@ -113,13 +116,29 @@ export default function AppLayout({
                 <button type="button" onClick={() => { setProfileMenuOpen(false); onLoadDemo(); }}>
                   <span aria-hidden="true">✦</span> Φόρτωση Demo Δεδομένων
                 </button>
+                <button type="button" onClick={() => { setProfileMenuOpen(false); onExportData(); }}>
+                  <span aria-hidden="true">↓</span> Εξαγωγή όλων των δεδομένων
+                </button>
+                <button type="button" onClick={() => { setProfileMenuOpen(false); importInputRef.current?.click(); }}>
+                  <span aria-hidden="true">↑</span> Εισαγωγή αντιγράφου
+                </button>
               </div>
             )}
           </div>
         </div>
       </header>
-      <main className="app-content">{children}</main>
       <BottomNav activePage={activePage} onNavigate={onNavigate} />
+      <main className="app-content">{children}</main>
+      <input
+        ref={importInputRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(event) => {
+          onImportData(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
       <Toast message={toast.message} type={toast.type} />
     </div>
   );

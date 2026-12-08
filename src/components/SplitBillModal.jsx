@@ -7,8 +7,11 @@ function defaultDate(month) {
   return month && month !== currentMonth ? `${month}-01` : `${currentMonth}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export default function SplitBillModal({ month, onClose, onAddShare, onError }) {
+export default function SplitBillModal({ month, onClose, onAddShare, onSaveSplit, onError }) {
   const [total, setTotal] = useState("");
+  const [payerName, setPayerName] = useState("Εγώ");
+  const [debtorName, setDebtorName] = useState("Σύνοικος");
+  const [description, setDescription] = useState("");
   const [friends, setFriends] = useState("2");
   const [errors, setErrors] = useState({});
   const totalAmount = Number(total);
@@ -21,6 +24,11 @@ export default function SplitBillModal({ month, onClose, onAddShare, onError }) 
     event.preventDefault();
     const nextErrors = {};
     if (!Number.isFinite(totalAmount) || totalAmount <= 0) nextErrors.total = "Το σύνολο πρέπει να είναι πάνω από 0€.";
+    if (!payerName.trim()) nextErrors.payerName = "Συμπλήρωσε ποιος πλήρωσε.";
+    if (!debtorName.trim()) nextErrors.debtorName = "Συμπλήρωσε το όνομα του δεύτερου ατόμου.";
+    if (payerName.trim() && debtorName.trim() && payerName.trim().localeCompare(debtorName.trim(), "el", { sensitivity: "accent" }) === 0) {
+      nextErrors.debtorName = "Το άτομο που οφείλει πρέπει να είναι διαφορετικό.";
+    }
     if (!Number.isInteger(friendCount) || friendCount < 2 || friendCount > 50) {
       nextErrors.friends = "Βάλε από 2 έως 50 άτομα συνολικά.";
     }
@@ -29,12 +37,27 @@ export default function SplitBillModal({ month, onClose, onAddShare, onError }) 
       onError("Έλεγξε το ποσό και τα άτομα στον λογαριασμό.");
       return;
     }
-    onAddShare({
-      description: `Το μερίδιό μου από λογαριασμό (${friendCount} άτομα)`,
-      amount: share,
-      category: "Φαγητό",
+    const entry = {
+      description: description.trim() || `Μοιρασμένος λογαριασμός (${friendCount} άτομα)`,
+      totalAmount,
+      owedAmount: share,
+      payerName: payerName.trim(),
+      debtorName: debtorName.trim(),
       date: defaultDate(month),
-    });
+      category: "Λογαριασμοί",
+      amount: share,
+    };
+    onSaveSplit(entry);
+    if (payerName.trim() === "Εγώ") {
+      onAddShare({
+        description: entry.description,
+        amount: share,
+        category: "Λογαριασμοί",
+        date: entry.date,
+      });
+    } else {
+      onClose();
+    }
   }
 
   return (
@@ -62,6 +85,35 @@ export default function SplitBillModal({ month, onClose, onAddShare, onError }) 
         <h2 id="split-title">Μοίρασμα Λογαριασμού</h2>
         <p>Βάλε το σύνολο και πόσα άτομα μοιράζεστε τον λογαριασμό.</p>
         <form onSubmit={submit} noValidate>
+          <label className="field">
+            Περιγραφή
+            <input
+              type="text"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="π.χ. Ηλεκτρικό ρεύμα"
+            />
+          </label>
+          <label className="field">
+            Ποιος πλήρωσε
+            <input
+              type="text"
+              value={payerName}
+              onChange={(event) => setPayerName(event.target.value)}
+              aria-invalid={Boolean(errors.payerName)}
+            />
+            {errors.payerName && <span className="field-error">{errors.payerName}</span>}
+          </label>
+          <label className="field">
+            Ποιος οφείλει το μερίδιο
+            <input
+              type="text"
+              value={debtorName}
+              onChange={(event) => setDebtorName(event.target.value)}
+              aria-invalid={Boolean(errors.debtorName)}
+            />
+            {errors.debtorName && <span className="field-error">{errors.debtorName}</span>}
+          </label>
           <label className="field">
             Σύνολο λογαριασμού (€)
             <input
@@ -98,14 +150,18 @@ export default function SplitBillModal({ month, onClose, onAddShare, onError }) 
           </label>
           {share > 0 && (
             <div className="split-result" aria-live="polite">
-              <span>Το δικό σου μερίδιο</span>
+              <span>Μερίδιο ανά άτομο</span>
               <strong>{formatCurrency(share)}</strong>
               <small>{formatCurrency(totalAmount)} ÷ {friendCount} άτομα</small>
             </div>
           )}
           <div className="form-actions">
             <button type="button" className="button button-secondary" onClick={onClose}>Ακύρωση</button>
-            <button type="submit" className="button button-primary">Πρόσθεσε το μερίδιό μου στα Έξοδα</button>
+            <button type="submit" className="button button-primary">
+              {payerName.trim() === "Εγώ"
+                ? "Αποθήκευση και προσθήκη μεριδίου"
+                : "Αποθήκευση μοιρασμένου λογαριασμού"}
+            </button>
           </div>
         </form>
       </section>

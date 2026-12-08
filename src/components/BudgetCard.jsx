@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatCurrency } from "../utils/currency.js";
 import { validateBudget } from "../utils/validation.js";
 
-export default function BudgetCard({ budget, spent, month, onSave, onError }) {
+export default function BudgetCard({ budget, spent, month, onSave, onError, onAddExpense }) {
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState(String(budget));
   const [error, setError] = useState("");
@@ -46,6 +46,11 @@ export default function BudgetCard({ budget, spent, month, onSave, onError }) {
           {editing ? "Κλείσιμο" : "Αλλαγή ορίου"}
         </button>
       </div>
+      {onAddExpense && (
+        <button className="button button-primary mobile-quick-expense" type="button" onClick={onAddExpense}>
+          <span aria-hidden="true">+</span> Νέο έξοδο
+        </button>
+      )}
       <div className="budget-amounts">
         <div><strong>{formatCurrency(spent)}</strong><span>Έξοδα αυτόν τον μήνα</span></div>
         <div className="budget-limit"><strong>{formatCurrency(budget)}</strong><span>Μηνιαίο όριο</span></div>
