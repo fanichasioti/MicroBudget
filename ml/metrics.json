@@ -1,0 +1,14 @@
+{
+  "baseline_current_pace": {
+    "month_total_MAE_eur": 88.39,
+    "month_total_R2": -0.037
+  },
+  "ridge": {
+    "month_total_MAE_eur": 43.23,
+    "month_total_R2": 0.848
+  },
+  "gradient_boosting": {
+    "month_total_MAE_eur": 43.26,
+    "month_total_R2": 0.849
+  }
+}

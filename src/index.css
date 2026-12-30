@@ -1075,3 +1075,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .income-add-button { padding-inline: 8px; font-size: 9px; }
   .simulator-card { padding: 16px; }
 }
+
+.forecast-card { padding: 1.25rem; display: grid; gap: 0.5rem; }
+.forecast-card h2, .forecast-card p { margin: 0; }
+.forecast-total strong { font-size: 1.8rem; }

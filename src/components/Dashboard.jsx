@@ -4,6 +4,7 @@ import CategoryDonut from "./CategoryDonut.jsx";
 import EmptyState from "./EmptyState.jsx";
 import ExpenseForm from "./ExpenseForm.jsx";
 import ExpenseList from "./ExpenseList.jsx";
+import ForecastCard from "./ForecastCard.jsx";
 import IncomeTracker from "./IncomeTracker.jsx";
 import MonthSwitcher from "./MonthSwitcher.jsx";
 import SavingsGoals from "./SavingsGoals.jsx";
@@ -33,6 +34,7 @@ export default function Dashboard({
   sharedExpenses,
   onSaveSplit,
   onToggleSharedSettled,
+  bills,
 }) {
   const [formState, setFormState] = useState(null);
   const [splitBillOpen, setSplitBillOpen] = useState(false);
@@ -127,6 +129,7 @@ export default function Dashboard({
         )}
       </section>
       <BudgetCard budget={budget} spent={spent} month={month} onSave={onSaveBudget} onError={onError} onAddExpense={() => setFormState({ expense: null })} />
+      <ForecastCard expenses={expenses} bills={bills} budget={budget} month={month} />
       <CategoryDonut
         entries={categoryTotals}
         onSelectCategory={(category) => setCategoryFilter(category ?? "all")}

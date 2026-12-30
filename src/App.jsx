@@ -100,7 +100,7 @@ export default function App() {
         if (knownIds.has(id) || notifiedRef.current.has(id)) return;
 
         const when = upcoming.daysUntil === 0
-          ? "scade oggi"
+          ? "λήγει σήμερα"
           : upcoming.daysUntil === 1
             ? "λήγει αύριο"
             : `λήγει σε ${upcoming.daysUntil} ημέρες`;
@@ -162,6 +162,9 @@ export default function App() {
   function deleteExpense(expense) {
     if (!window.confirm(`Να διαγραφεί το έξοδο «${expense.description}»;`)) return;
     setExpenses((current) => current.filter((item) => item.id !== expense.id));
+    setBills((current) => current.map((bill) => (
+      bill.paidExpenseId === expense.id ? { ...bill, paidMonth: null, paidExpenseId: null } : bill
+    )));
     notify("Το έξοδο διαγράφηκε.");
   }
 
@@ -405,7 +408,9 @@ export default function App() {
     reader.onload = () => {
       try {
         const backup = JSON.parse(String(reader.result));
-        if (!backup || typeof backup !== "object" || !Array.isArray(backup.expenses)) {
+        if (!backup || typeof backup !== "object" || !Array.isArray(backup.expenses)
+          || !backup.expenses.every((e) => e && typeof e.date === "string"
+            && typeof e.category === "string" && Number.isFinite(e.amount))) {
           throw new Error("Μη έγκυρο αντίγραφο");
         }
         if (backup.version !== undefined && !Number.isInteger(backup.version)) {
@@ -494,6 +499,7 @@ export default function App() {
             </div>
             <Dashboard
               expenses={safeExpenses}
+              bills={safeBills}
               budget={Number.isFinite(Number(budget)) && Number(budget) > 0 ? Number(budget) : defaultBudget}
               onSaveBudget={saveBudget}
               onSaveExpense={saveExpense}

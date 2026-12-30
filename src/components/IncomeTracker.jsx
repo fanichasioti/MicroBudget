@@ -4,7 +4,9 @@ import { formatCurrency } from "../utils/currency.js";
 const sources = ["Χαρτζιλίκι", "Δουλειά", "Πρακτική", "Υποτροφία", "Άλλο"];
 
 function firstDayOfMonth(month) {
-  return `${month}-01`;
+  const now = new Date();
+  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  return month === current ? `${month}-${String(now.getDate()).padStart(2, "0")}` : `${month}-01`;
 }
 
 function validate(values) {
